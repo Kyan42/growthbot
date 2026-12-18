@@ -1,0 +1,19 @@
+# Local credentials and research data
+.env
+.env.*
+!.env.example
+.private/
+.data/
+.growth-engine/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.sqlite*-wal
+*.sqlite*-shm
+
+# Local tooling
+.DS_Store
+__pycache__/
+.venv/

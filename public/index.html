@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#10101b">
+<title>GrowthBot — A short-form video team for your product</title>
+<meta name="description" content="GrowthBot helps you decide what to film, finds the best moments in your recordings and edits them into short videos for your product.">
+<link rel="stylesheet" href="landing.css">
+  <link rel="icon" href="/milo.svg">
+<link rel="modulepreload" href="/title.js">
+</head>
+<body id="home"><canvas id="stars" aria-hidden="true"></canvas>
+<header class="wrap">
+<a class="logo" href="#home"><canvas data-icon="milo" aria-hidden="true"></canvas>GrowthBot</a>
+<nav aria-label="Main"><a href="#how">How it works</a><a href="#questions">Questions</a></nav>
+<a class="studio small" href="https://github.com/Kyan42/growthbot" target="_blank" rel="noopener">GitHub <span class="out" aria-hidden="true"></span></a>
+</header>
+<main>
+<section class="hero">
+<div class="intro">
+<h1 class="title" id="title" aria-label="GrowthBot"><span>GrowthBot</span></h1>
+<p class="tag">A short-form video team for your product.</p>
+<button class="key install" type="button" aria-label="Copy the command: npx growthbot"><span class="prompt" aria-hidden="true">$</span><code>npx growthbot</code><span class="dup" aria-hidden="true"></span><span class="said" role="status"></span></button>
+</div>
+<div class="sky"><canvas id="city" role="img" aria-label="Milo and the Rovers working in a rooftop studio above the city at dusk"></canvas>
+<button id="pause" aria-label="Pause animation"></button></div>
+</section>
+<div class="building">
+<canvas id="facade" aria-hidden="true"></canvas>
+<section class="wrap steps" id="how" aria-label="How it works">
+<article><canvas data-icon="folder" aria-hidden="true"></canvas><h3>Share your product</h3><p>Give Milo a product description, a folder of recordings or a video you like. Start with whatever you have.</p></article>
+<article><canvas data-icon="plan" aria-hidden="true"></canvas><h3>Choose an idea</h3><p>Milo pitches a few ways to tell your story. Pick one, change the opening or see which shots you still need.</p></article>
+<article><canvas data-icon="rover" aria-hidden="true"></canvas><h3>Review the cut</h3><p>Rover cuts your footage into a vertical video. Review it, leave notes and download the video, cover and caption together.</p></article>
+</section>
+<section class="wrap pair faq" id="questions">
+<div class="copy"><canvas data-icon="ask" aria-hidden="true"></canvas><h2>Questions</h2></div>
+<div class="answers">
+<details><summary>What can I make with GrowthBot?</summary><p>Product demos, feature announcements, tutorials and gameplay clips. A screen recording with a clear before and after is a good place to start.</p></details>
+<details><summary>Do I need footage to get started?</summary><p>You can ask Milo for ideas and a shot list with just a description. Rover needs your recordings to make the actual video.</p></details>
+<details><summary>Can I share a video I like?</summary><p>Yes. In a local project, paste a TikTok or YouTube Shorts link in HQ. Milo studies the pacing, opening and sound, then suggests how to use that approach with your footage.</p></details>
+<details><summary>What do I need to run the studio?</summary><p>Run <code>npx growthbot</code> locally with Node.js (22+) and FFmpeg. Video analysis uses GPT-6.3 Astra via your OpenAI API key, and Milo &amp; Rover work with your local Claude Code or Codex CLI.</p></details>
+<details><summary>Where do my recordings go?</summary><p>Your originals stay in your folder. When Milo watches a clip, GrowthBot sends the selected footage and audio to OpenAI for analysis. Rover renders your edit locally.</p></details>
+<details><summary>Who publishes the video?</summary><p>You do. Download the video, caption and cover, then post them to your account whenever you’re ready.</p></details>
+</div>
+</section>
+<section class="wrap finale"><canvas data-icon="happy" aria-hidden="true"></canvas><h2>Take a look inside.</h2>
+<button class="key install" type="button" aria-label="Copy the command: npx growthbot"><span class="prompt" aria-hidden="true">$</span><code>npx growthbot</code><span class="dup" aria-hidden="true"></span><span class="said" role="status"></span></button></section>
+<footer class="wrap"><a href="#home" class="logo"><canvas data-icon="milo" aria-hidden="true"></canvas>GrowthBot</a><a href="#home">Back to top <span class="arrow"></span></a></footer>
+</div>
+</main>
+<script defer src="landing.js"></script>
+</body>
+</html>

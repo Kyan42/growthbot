@@ -1,0 +1,10 @@
+.env
+.env.*
+.git
+.DS_Store
+docs/
+design/
+scripts/
+tests/
+DESIGN.md
+node_modules/

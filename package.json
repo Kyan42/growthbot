@@ -1,0 +1,25 @@
+{
+  "name": "growthbot",
+  "version": "0.1.0",
+  "description": "Local-first pixel-art short-form video studio powered by GPT-6.3 Astra, Claude Code / Codex CLI, and FFmpeg",
+  "type": "module",
+  "main": "server.js",
+  "bin": {
+    "growthbot": "server.js"
+  },
+  "files": [
+    "server.js",
+    "lib/",
+    "public/",
+    "README.md"
+  ],
+  "scripts": {
+    "start": "node server.js",
+    "demo:generate": "node scripts/generate-demo-data.mjs",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "license": "MIT"
+}

@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>GrowthBot Studio</title>
+    <meta
+      name="description"
+      content="Interactive pixel-art TikTok growth studio powered by GPT-6.3 Astra native audio+video understanding and FFmpeg."
+    />
+    <link rel="stylesheet" href="/style.css" />
+    <link rel="stylesheet" href="/studio.css" />
+    <link rel="stylesheet" href="/cork.css" />
+    <link rel="icon" href="/milo.svg" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <div class="brand-group">
+          <a href="/" class="wordmark"
+            ><svg class="faces" viewBox="0 0 24 20" shape-rendering="crispEdges" aria-hidden="true">
+              <path fill="#b9a983" d="M3 3h18v2h2v8h-3v2H4v-2H1V5h2Z" />
+              <path fill="#fff5d9" d="M5 1h14v2h2v9H3V3h2Z" />
+              <path fill="#141d37" d="M6 4h12v1h2v7h-2v1H6v-1H4V5h2Z" />
+              <path fill="#619cff" d="M7 6h3v5H7zM14 6h3v5h-3z" />
+              <path fill="#575568" d="M6 14h12v5H6z" />
+              <path fill="#ab97ff" d="M10 14h4v2h-1v3h-2v-3h-1Z" /></svg
+            >GrowthBot</a
+          >
+          <span class="proj-name" id="projectName"></span>
+          <select id="projectSelect" class="proj-select" aria-label="Switch project" hidden></select>
+          <span class="mode-pill" id="modePill"><i aria-hidden="true"></i><span id="modeLabel">Recorded demo</span></span>
+        </div>
+        <div class="topbar-spacer"></div>
+        <div class="topbar-actions">
+          <button type="button" class="btn" id="settingsBtn" hidden>Project settings</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="backDemoBtn" hidden>Back to Demo</button>
+          <button type="button" class="btn btn-primary" id="newProjectBtn" hidden>New project</button>
+          <button type="button" class="btn btn-primary" id="tryLiveBtn" hidden>Try Your Own Clip</button>
+          <button type="button" class="btn" id="runLocalBtn">Run Locally</button>
+        </div>
+      </header>
+
+      <main class="workspace">
+        <div class="board-wrap">
+          <div class="stage" id="boardStage"></div>
+
+          <nav class="station-strip" id="stationStrip" aria-label="Studio stations">
+            <button type="button" class="station-card" data-station="hq">
+              <div style="min-width: 0">
+                <div class="station-card-title">Milo’s HQ</div>
+                <div class="station-card-sub" id="cardHqSub">Astra audio+video teardowns</div>
+              </div>
+              <span class="status-dot" style="background: var(--blue)"></span>
+            </button>
+
+            <button type="button" class="station-card" data-station="ideas">
+              <div style="min-width: 0">
+                <div class="station-card-title">Ideas Board</div>
+                <div class="station-card-sub" id="cardIdeasSub">Ideas &amp; shot requests</div>
+              </div>
+              <span class="amber-badge" id="cardIdeasBadge">2</span>
+            </button>
+
+            <button type="button" class="station-card" data-station="studio">
+              <div style="min-width: 0">
+                <div class="station-card-title">Production Studio</div>
+                <div class="station-card-sub" id="cardStudioSub">1 Rover editing / 2 idle</div>
+              </div>
+              <span class="status-dot" style="background: var(--teal)"></span>
+            </button>
+
+            <button type="button" class="station-card" data-station="review">
+              <div style="min-width: 0">
+                <div class="station-card-title">Review Bay</div>
+                <div class="station-card-sub" id="cardReviewSub">9:16 cuts &amp; export packs</div>
+              </div>
+              <span class="amber-badge" id="cardReviewBadge">2</span>
+            </button>
+          </nav>
+
+          <div id="task" class="task" aria-live="polite"></div>
+          <p class="board-hint" id="boardHint"></p>
+        </div>
+      </main>
+    </div>
+
+    <!-- Unified station drawer -->
+    <div class="panel-backdrop" id="panelBackdrop"></div>
+    <aside class="station-panel" id="stationPanel" role="dialog" aria-modal="true" aria-labelledby="panelTitle">
+      <div class="panel-header">
+        <div>
+          <div class="panel-kicker" id="panelKicker">HQ</div>
+          <h2 class="panel-title" id="panelTitle">Milo / GPT-6.3 Astra</h2>
+        </div>
+        <button type="button" class="btn btn-sm" id="closePanelBtn" aria-label="Close panel">×</button>
+      </div>
+      <div class="panel-tabs" id="panelTabs" role="tablist">
+        <button type="button" class="panel-tab" data-tab="hq" role="tab">Milo’s HQ</button>
+        <button type="button" class="panel-tab" data-tab="ideas" role="tab">Ideas Board</button>
+        <button type="button" class="panel-tab" data-tab="studio" role="tab">Studio / Rovers</button>
+        <button type="button" class="panel-tab" data-tab="review" role="tab">Review Bay</button>
+      </div>
+      <div class="panel-body" id="panelBody"></div>
+    </aside>
+
+    <!-- 3-Step Local Runtime Onboarding modal (SQLite + Codex/Claude/Astra) -->
+    <div class="modal-backdrop" id="onboardModal">
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="onboardModalTitle">
+        <div class="modal-head">
+          <h2 id="onboardModalTitle">Tell me about your product</h2>
+          <button type="button" class="quiet" data-close-modal="onboardModal" aria-label="Close">×</button>
+        </div>
+        <div class="welcome">
+          <section>
+            <div id="introBoard"></div>
+            <h2>Meet Milo</h2>
+            <p>I’ll study short videos in your niche and pitch ideas for your product. You choose which ones Rover edits.</p>
+          </section>
+          <div>
+            <div id="onboardError" class="error-box" hidden></div>
+
+            <form id="onboardForm">
+              <div class="field">
+                <label for="obName">Product name</label>
+                <input id="obName" type="text" required maxlength="80" placeholder="Orbit Notes" />
+              </div>
+              <div class="field">
+                <label for="obPitch">What does it do?</label>
+                <input
+                  id="obPitch"
+                  type="text"
+                  required
+                  maxlength="220"
+                  placeholder="Turn meeting notes into searchable clips"
+                />
+              </div>
+              <div class="field">
+                <label for="obFootageDir">Footage folder (optional)</label>
+                <input id="obFootageDir" type="text" placeholder="/Users/you/Movies/Product clips" />
+              </div>
+              <details>
+                <summary>Audience, goal and product link</summary>
+
+                <div class="field-row">
+                  <div class="field" style="flex: 1">
+                    <label for="obUrl">Product URL (optional)</label>
+                    <input id="obUrl" type="text" maxlength="200" placeholder="https://..." />
+                  </div>
+                  <div class="field" style="flex: 1">
+                    <label for="obGoal">Primary goal</label>
+                    <input id="obGoal" type="text" maxlength="120" placeholder="e.g., App installs, trial starts, signups" />
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="obAudience">Target audience</label>
+                  <input id="obAudience" type="text" maxlength="120" value="Short-form TikTok viewers" />
+                </div>
+              </details>
+              <details>
+                <summary>References, brand assets and model settings</summary>
+                <div class="field">
+                  <label for="obRefsDir">Reference folder</label>
+                  <input id="obRefsDir" type="text" placeholder="/Users/you/Videos/references" />
+                </div>
+                <div class="field">
+                  <label for="obBrandAssetsDir">Logo and audio folder</label>
+                  <input id="obBrandAssetsDir" type="text" placeholder="/Users/you/Videos/brand-assets" />
+                </div>
+
+                <div class="field">
+                  <label for="obDriver">Milo (planning &amp; strategy driver)</label>
+                  <select id="obDriver" class="field-select">
+                    <option value="codex">Codex CLI (gpt-6.3-astra)</option>
+                    <option value="openai-api">OpenAI API (gpt-6.3-astra)</option>
+                    <option value="claude">Claude Code CLI</option>
+                  </select>
+                  <span class="muted" style="font-size: 11.5px"
+                    >Video+audio watching (<code>video_read</code>) always uses native <code>gpt-6.3-astra</code> via your
+                    local OpenAI API key.</span
+                  >
+                </div>
+
+                <div class="field">
+                  <label for="obRoverDriver">Rover (video editing agent)</label>
+                  <select id="obRoverDriver" class="field-select">
+                    <option value="claude">Claude Code CLI (full agentic edit)</option>
+                    <option value="codex">Codex CLI (full agentic edit)</option>
+                    <option value="ffmpeg">Fast FFmpeg (instant deterministic cut)</option>
+                  </select>
+                  <span class="muted" style="font-size: 11.5px"
+                    >Agentic Rover receives Milo’s brief, raw footage, and all brand assets to edit, overlay, and mix locally.</span
+                  >
+                </div>
+
+                <div class="field">
+                  <label for="obKey">OpenAI API key for video analysis</label>
+                  <input type="password" autocomplete="off" id="obKey" placeholder="Optional if configured locally" />
+                  <small>Only stored in this browser tab for this session.</small>
+                </div>
+                <div class="env-strip" id="onboardEnvStrip"></div>
+              </details>
+              <label id="obAutoKickoffRow" style="display:flex;align-items:center;gap:8px;margin:10px 0 8px;font-size:13px;cursor:pointer">
+                <input id="obAutoKickoff" type="checkbox" checked />
+                <span>Wake Milo autonomously right away (research niche, scout full footage &amp; pitch ideas)</span>
+              </label>
+              <p class="muted">Files stay local until you run analysis. Milo sends selected clips to OpenAI for analysis.</p>
+              <div class="actions-row" style="justify-content: flex-end">
+                <button type="button" class="btn" data-close-modal="onboardModal">Cancel</button>
+                <button type="submit" class="btn btn-primary" id="onboardSubmitBtn">Create project →</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Try Your Own Clip / Local Folder modal -->
+    <div class="modal-backdrop" id="liveModal">
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="liveModalTitle">
+        <div class="modal-head">
+          <h2 id="liveModalTitle">Try Your Own Clip / Live GPT-6.3 Astra</h2>
+          <button type="button" class="btn btn-sm" aria-label="Close" data-close-modal="liveModal">×</button>
+        </div>
+        <p class="muted" id="liveModalIntro" style="margin-top: 0">
+          <strong>Browser Sandbox:</strong> Upload 1 short clip (MP4/MOV/WebM, max 25 MB, ≤ 30s) to test Milo's live
+          <strong>gpt-6.3-astra</strong> audio+video analysis and Rover's FFmpeg 9:16 cutter right here. For multi-hour raw
+          footage folders, run locally.
+        </p>
+
+        <!-- Local folder tab bar (only shown when running locally without HOSTED_MODE) -->
+        <div id="liveSourceTabs" class="proof-toggle" style="margin-bottom: 12px" hidden>
+          <button type="button" id="srcTabFolder" class="active">Local Footage Folder (Unlimited)</button>
+          <button type="button" id="srcTabUpload">Upload Single Clip</button>
+        </div>
+
+        <div id="liveError" class="error-box" hidden></div>
+        <div id="liveStatus" class="status-banner" hidden></div>
+
+        <form id="liveForm">
+          <div class="field">
+            <label for="liveProdName">Product name</label>
+            <input
+              id="liveProdName"
+              type="text"
+              required
+              maxlength="80"
+              placeholder="e.g., Pixel Synth, Cozy Café Sim, Acme Notes"
+            />
+          </div>
+          <div class="field">
+            <label for="liveProdPitch">What does it do?</label>
+            <input
+              id="liveProdPitch"
+              type="text"
+              required
+              maxlength="200"
+              placeholder="Turn meeting notes into searchable clips"
+            />
+          </div>
+          <div class="field">
+            <label for="liveAudience">Target audience</label>
+            <input
+              id="liveAudience"
+              type="text"
+              maxlength="120"
+              placeholder="e.g., indie gamers, busy founders, students"
+              value="Short-form TikTok viewers"
+            />
+          </div>
+
+          <!-- Local Folder picker section (local mode only) -->
+          <div id="localFolderSection" hidden>
+            <div class="field">
+              <label for="localFolderInput"
+                >Local footage folder path (reads directly from disk — no upload or size cap)</label
+              >
+              <div style="display: flex; gap: 8px">
+                <input id="localFolderInput" type="text" placeholder="/Users/you/Videos/raw-footage" />
+                <button type="button" class="btn btn-sm" id="scanFolderBtn">Scan Folder</button>
+              </div>
+            </div>
+            <div id="localClipsWrap" class="field" hidden>
+              <label for="localClipSelect">Choose a clip from folder</label>
+              <select
+                id="localClipSelect"
+                style="
+                  width: 100%;
+                  padding: 8px 10px;
+                  border-radius: 4px;
+                  border: 1px solid var(--border);
+                  background: var(--canvas);
+                  color: var(--text-strong);
+                  font-size: 13px;
+                "
+              ></select>
+              <div style="display: flex; gap: 8px; margin-top: 8px">
+                <div style="flex: 1">
+                  <label for="localStartSec" style="font-size: 11.5px; color: var(--text-muted)"
+                    >Analyze window start (sec)</label
+                  >
+                  <input
+                    id="localStartSec"
+                    type="text"
+                    value="0"
+                    style="
+                      width: 100%;
+                      padding: 6px 8px;
+                      border-radius: 4px;
+                      border: 1px solid var(--border);
+                      background: var(--canvas);
+                      color: var(--text-strong);
+                      font-size: 12.5px;
+                    "
+                  />
+                </div>
+                <div style="flex: 1">
+                  <label for="localLenSec" style="font-size: 11.5px; color: var(--text-muted)"
+                    >Window length (sec, up to 90s)</label
+                  >
+                  <input
+                    id="localLenSec"
+                    type="text"
+                    value="30"
+                    style="
+                      width: 100%;
+                      padding: 6px 8px;
+                      border-radius: 4px;
+                      border: 1px solid var(--border);
+                      background: var(--canvas);
+                      color: var(--text-strong);
+                      font-size: 12.5px;
+                    "
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Upload file section -->
+          <div id="uploadClipSection" class="field">
+            <label for="liveClipInput">Raw video clip (MP4 / MOV / WebM / max 25 MB / ≤ 30s)</label>
+            <input id="liveClipInput" type="file" accept="video/mp4,video/quicktime,video/webm" />
+          </div>
+
+          <div class="field">
+            <label for="liveApiKey">OpenAI API key (requires <code>gpt-6.3-astra</code> access)</label>
+            <input id="liveApiKey" type="password" required autocomplete="off" placeholder="sk-..." />
+            <span class="muted" style="font-size: 11.5px">
+              Stored in this tab for the session. Your local server uses the key to send the selected clip to OpenAI.
+            </span>
+          </div>
+          <div class="actions-row" style="justify-content: flex-end">
+            <button type="button" class="btn" data-close-modal="liveModal">Cancel</button>
+            <button type="submit" class="btn btn-primary" id="liveSubmitBtn">Wake Milo &amp; Analyze</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Run Locally modal -->
+    <div class="modal-backdrop" id="localModal">
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="localModalTitle">
+        <div class="modal-head">
+          <h2 id="localModalTitle">Run Locally / Unlimited Footage Folders</h2>
+          <button type="button" class="btn btn-sm" aria-label="Close" data-close-modal="localModal">×</button>
+        </div>
+        <p class="muted" style="margin-top: 0">
+          Have hours of raw footage, screen recordings, or B-roll? Run Growth Engine locally to scan folders straight off
+          your disk with <strong>zero upload caps</strong> — selected clips are sent to OpenAI when you run analysis.
+        </p>
+        <div style="font-size: 12px; color: var(--text-muted); margin-top: 10px">
+          With Docker (includes Node 22 + FFmpeg):
+        </div>
+        <pre class="code-block">
+docker build -t growth-engine-astra .
+docker run -p 8765:8765 -v ~/Videos:/footage growth-engine-astra</pre
+        >
+        <div style="font-size: 12px; color: var(--text-muted); margin-top: 12px">
+          Or directly with Node 22.13+ and FFmpeg:
+        </div>
+        <pre class="code-block">
+npm start
+# Opens full local mode at http://localhost:8765/app</pre
+        >
+      </div>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>
