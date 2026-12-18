@@ -323,25 +323,24 @@ function syncBoardAndChrome() {
     $('backDemoBtn').hidden = true;
   }
 
-  // Local mode project switcher
+  // Local mode project switcher (user's own SQLite projects only — no demo project)
   const sel = $('projectSelect');
   if (!appState.hostedMode && sel) {
     $('newProjectBtn').hidden = false;
-    $('projectName').hidden = true;
-    sel.hidden = appState.mode === 'live';
+    $('backDemoBtn').hidden = true;
+    const hasProjects = appState.runtimeProjects.length > 0;
+    sel.hidden = appState.mode === 'live' || !hasProjects;
     $('projectName').hidden = !sel.hidden;
     sel.textContent = '';
-    const demoOpt = document.createElement('option');
-    demoOpt.value = '__demo__';
-    demoOpt.textContent = appState.demoData.project.name + ' (Demo)';
-    sel.appendChild(demoOpt);
     appState.runtimeProjects.forEach((p) => {
       const opt = document.createElement('option');
       opt.value = p.id;
       opt.textContent = `${p.name}`;
       sel.appendChild(opt);
     });
-    sel.value = appState.mode === 'runtime' && appState.projectId ? appState.projectId : '__demo__';
+    if (appState.mode === 'runtime' && appState.projectId) {
+      sel.value = appState.projectId;
+    }
   }
 
   // Station strip updates
@@ -550,7 +549,32 @@ function saveDemoMemory() {
   }
 }
 
+function loadEmptyWorkspace() {
+  appState.mode = 'empty';
+  appState.projectId = null;
+  appState.sessionId = null;
+  appState.project = { name: 'New project' };
+  appState.honesty = null;
+  appState.teardowns = [];
+  appState.strategies = [];
+  appState.memory = [];
+  appState.assets = [];
+  appState.runs = [];
+  appState.posts = [];
+  appState.ideas = [];
+  appState.cuts = [];
+  appState.workers = defaultWorkers();
+  appState.miloWorking = false;
+  appState.miloIntent = 'idle';
+  appState.activeMiloRunId = null;
+  appState.miloStatusText = 'Milo · Ready';
+  appState.miloReply = '';
+  appState.hqRunId = null;
+  syncBoardAndChrome();
+}
+
 function loadDemoWorkspace() {
+  if (!appState.demoData) return loadEmptyWorkspace();
   const d = structuredClone(appState.demoData);
   appState.mode = 'demo';
   appState.projectId = null;
@@ -3327,11 +3351,16 @@ window.addEventListener('keydown', (e) => {
   }
 });
 
-// Boot static demo immediately + check runtime mode + honor deep links from landing page
+// Boot local workspace cleanly (only user's own projects; demo only if explicitly requested via ?demo=1 and available)
 async function boot() {
   try {
-    const [demoRes, cfgRes] = await Promise.all([fetch('/demo/demo-data.json'), fetch('/api/config').catch(() => null)]);
-    appState.demoData = await demoRes.json();
+    const params = new URLSearchParams(window.location.search);
+    const wantDemo = params.get('demo') === '1';
+    const [demoRes, cfgRes] = await Promise.all([
+      wantDemo ? fetch('/demo/demo-data.json').catch(() => null) : Promise.resolve(null),
+      fetch('/api/config').catch(() => null)
+    ]);
+    appState.demoData = demoRes && demoRes.ok ? await demoRes.json() : null;
     $('tryLiveBtn').hidden = true;
     if (cfgRes && cfgRes.ok) {
       const cfg = await cfgRes.json();
@@ -3343,22 +3372,23 @@ async function boot() {
         $('runLocalBtn').hidden = true;
         await refreshRuntimeStatus();
       } else {
-        // Hosted site is strictly Landing Page + Interactive Recorded Demo + Run Locally CTA
         $('tryLiveBtn').hidden = true;
         $('runLocalBtn').classList.add('btn-primary');
       }
     }
-    loadDemoWorkspace();
 
-    const params = new URLSearchParams(window.location.search);
-    if (!appState.hostedMode && appState.runtimeProjects.some((p) => p.id === params.get('project'))) {
+    if (wantDemo && appState.demoData) {
+      loadDemoWorkspace();
+    } else if (!appState.hostedMode && appState.runtimeProjects.some((p) => p.id === params.get('project'))) {
       await loadRuntimeProject(params.get('project'));
-    } else if (!appState.hostedMode && !params.size) {
-      if (appState.runtimeProjects.length) await loadRuntimeProject(appState.runtimeProjects[0].id);
-      else $('newProjectBtn').click();
+    } else if (!appState.hostedMode && appState.runtimeProjects.length) {
+      await loadRuntimeProject(appState.runtimeProjects[0].id);
+    } else {
+      loadEmptyWorkspace();
+      if (!appState.hostedMode && params.get('new') !== '0') projectDialog(false);
     }
     const st = params.get('station');
-    if (st === 'review' && appState.mode === 'demo') {
+    if (st === 'review' && appState.mode === 'demo' && appState.demoData) {
       appState.cuts = structuredClone(appState.demoData.cuts);
       for (const idea of appState.ideas) {
         const cut = appState.cuts.find((c) => c.id === idea.targetCutId);
@@ -3377,8 +3407,8 @@ async function boot() {
       projectDialog(false);
     }
   } catch (err) {
-    console.error('Failed to load demo data:', err);
-    showToast('Failed to load demo dataset');
+    console.error('Failed to boot studio:', err);
+    showToast('Failed to load studio');
   }
 }
 

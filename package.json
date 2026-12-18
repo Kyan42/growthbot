@@ -1,6 +1,6 @@
 {
   "name": "growthbot",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Local-first pixel-art short-form video studio powered by GPT-6.3 Astra, Claude Code / Codex CLI, and FFmpeg",
   "type": "module",
   "main": "server.js",
@@ -11,6 +11,7 @@
     "server.js",
     "lib/",
     "public/",
+    "!public/demo/**",
     "README.md"
   ],
   "scripts": {
